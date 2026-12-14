@@ -1,4 +1,4 @@
-"""Dashboard Executivo Streamlit — Lakehouse ENEM 2020-2023 (Camada Gold)."""
+"""Observatorio ENEM 2020-2023 — Dashboard Analitico (Camada Gold)."""
 
 from __future__ import annotations
 
@@ -15,26 +15,24 @@ from src.dashboard.data_loader import (
     load_gold_table,
 )
 
-# Paleta executiva consistente com o Relatorio Tecnico
-NAVY = "#12284C"
-TEAL = "#0F766E"
-BLUE = "#2563EB"
-AMBER = "#D97706"
-CORAL = "#DC2626"
-SLATE = "#475569"
-MUTED = "#94A3B8"
+# Paleta sobria (BI minimalista)
+PRIMARY = "#1E293B"
+ACCENT = "#2563EB"
+TEAL = "#0D9488"
+RISK = "#DC2626"
+MUTED = "#CBD5E1"
+TEXT_MUTED = "#64748B"
 
 REGION_COLORS = {
     "NORTE": "#DC2626",
-    "NORDESTE": "#D97706",
+    "NORDESTE": "#EA580C",
     "CENTRO-OESTE": "#7C3AED",
-    "SUDESTE": "#12284C",
-    "SUL": "#0F766E",
+    "SUDESTE": "#1E293B",
+    "SUL": "#0D9488",
 }
 
 st.set_page_config(
-    page_title="Observatorio ENEM 2020-2023 | Dados Massivos",
-    page_icon="📊",
+    page_title="Observatorio ENEM 2020-2023",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -42,118 +40,82 @@ st.set_page_config(
 CUSTOM_CSS = """
 <style>
   .block-container {
-    padding-top: 1.4rem;
-    padding-bottom: 2rem;
-    max-width: 1400px;
+    padding-top: 1.5rem;
+    padding-bottom: 2.5rem;
+    max-width: 1360px;
   }
-  .hero-banner {
-    background: linear-gradient(125deg, #0D1E3A 0%, #12284C 55%, #0F5E56 100%);
-    color: #FFFFFF;
-    padding: 1.6rem 2rem;
-    border-radius: 14px;
+  header[data-testid="stHeader"] {
+    background: transparent;
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 0.75rem;
     margin-bottom: 1.25rem;
-    box-shadow: 0 8px 24px rgba(18, 40, 76, 0.14);
   }
-  .hero-badge {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    padding: 0.2rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin-bottom: 0.55rem;
-  }
-  .hero-title {
-    font-size: 1.75rem;
+  .page-title {
+    font-size: 1.5rem;
     font-weight: 700;
-    margin: 0 0 0.3rem 0;
-    line-height: 1.2;
-    color: #FFFFFF;
+    color: #0F172A;
+    letter-spacing: -0.02em;
+    margin: 0;
   }
-  .hero-sub {
-    font-size: 0.94rem;
-    color: #CBD5E1;
+  .page-meta {
+    font-size: 0.84rem;
+    color: #64748B;
     margin: 0;
   }
   .kpi-card {
     background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-top: 4px solid #12284C;
-    border-radius: 12px;
-    padding: 1rem 1.15rem;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-    height: 100%;
+    border: 1px solid #E5E7EB;
+    border-radius: 8px;
+    padding: 0.95rem 1.1rem;
   }
-  .kpi-card.teal { border-top-color: #0F766E; }
-  .kpi-card.coral { border-top-color: #DC2626; }
-  .kpi-card.amber { border-top-color: #D97706; }
   .kpi-label {
-    font-size: 0.74rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    font-size: 0.75rem;
+    font-weight: 500;
     color: #64748B;
     margin-bottom: 0.35rem;
   }
   .kpi-value {
-    font-size: 1.7rem;
-    font-weight: 800;
+    font-size: 1.65rem;
+    font-weight: 700;
     color: #0F172A;
-    line-height: 1.1;
-    margin-bottom: 0.3rem;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
-  .kpi-delta {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #0F766E;
+  .kpi-sub {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin-top: 0.3rem;
   }
-  .kpi-delta.warn { color: #DC2626; }
-  .kpi-delta.muted { color: #475569; }
-  .insight-box {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-left: 4px solid #0F766E;
-    border-radius: 10px;
-    padding: 0.85rem 1.1rem;
-    margin: 0.5rem 0 1.1rem 0;
-    color: #1E293B;
-    font-size: 0.91rem;
-    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.03);
-  }
-  .insight-box strong { color: #12284C; }
-  .section-card {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 1rem 1.2rem;
-    margin-bottom: 1rem;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
-  }
+  .kpi-sub.pos { color: #0D9488; font-weight: 500; }
+  .kpi-sub.neg { color: #DC2626; font-weight: 500; }
   .stTabs [data-baseweb="tab-list"] {
-    gap: 8px;
-    background-color: transparent;
-    border-bottom: 1px solid #CBD5E1;
-    padding-bottom: 2px;
+    gap: 1.5rem;
+    border-bottom: 1px solid #E2E8F0;
+    background: transparent;
   }
   .stTabs [data-baseweb="tab"] {
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 8px 8px 0 0;
-    padding: 0.55rem 1rem;
-    font-weight: 600;
-    color: #334155;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.6rem 0.1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #64748B;
   }
   .stTabs [aria-selected="true"] {
-    background-color: #12284C !important;
-    color: #FFFFFF !important;
-    border-color: #12284C !important;
+    background: transparent !important;
+    color: #0F172A !important;
+    border-bottom: 2px solid #0F172A !important;
+    font-weight: 600;
   }
   div[data-testid="stSidebar"] {
     background-color: #FFFFFF;
-    border-right: 1px solid #E2E8F0;
+    border-right: 1px solid #E5E7EB;
   }
 </style>
 """
@@ -171,43 +133,44 @@ def fmt_dec(value: float, digits: int = 2) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
-def render_kpi(
-    label: str, value: str, sub: str, accent: str = "", delta_cls: str = ""
-) -> str:
+def kpi_html(label: str, value: str, sub: str, tone: str = "") -> str:
     return f"""
-    <div class="kpi-card {accent}">
+    <div class="kpi-card">
       <div class="kpi-label">{label}</div>
       <div class="kpi-value">{value}</div>
-      <div class="kpi-delta {delta_cls}">{sub}</div>
+      <div class="kpi-sub {tone}">{sub}</div>
     </div>
     """
 
 
-def style_fig(fig: go.Figure, height: int = 410, legend_top: bool = True) -> go.Figure:
-    """Aplica estilo executivo uniforme em todos os graficos Plotly."""
-    layout_kwargs: dict = dict(
+def clean_fig(fig: go.Figure, height: int = 380, show_legend: bool = True) -> go.Figure:
+    """Layout minimalista de BI sem poluicao visual."""
+    fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=20, r=20, t=58, b=36),
+        margin=dict(l=16, r=16, t=48, b=32),
         paper_bgcolor="#FFFFFF",
         plot_bgcolor="#FFFFFF",
-        font=dict(family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif", size=12, color="#1E293B"),
-        title=dict(font=dict(size=15, color=NAVY), x=0.01, xanchor="left"),
-        hoverlabel=dict(bgcolor="#0F172A", font_color="#FFFFFF", font_size=12),
-    )
-    if legend_top:
-        layout_kwargs["legend"] = dict(
+        font=dict(
+            family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
+            size=12,
+            color="#334155",
+        ),
+        title=dict(font=dict(size=14, color="#0F172A"), x=0.0, xanchor="left"),
+        showlegend=show_legend,
+        legend=dict(
             orientation="h",
             yanchor="bottom",
             y=1.02,
             xanchor="right",
             x=1.0,
             title_text="",
-            bgcolor="rgba(255,255,255,0)",
-        )
-    fig.update_layout(**layout_kwargs)
-    fig.update_xaxes(showgrid=False, linecolor="#CBD5E1")
-    fig.update_yaxes(gridcolor="#EEF2F6", zerolinecolor="#CBD5E1")
+            font=dict(size=11),
+        ),
+        hoverlabel=dict(bgcolor="#0F172A", font_color="#FFFFFF", font_size=12),
+    )
+    fig.update_xaxes(showgrid=False, linecolor="#E2E8F0", tickfont=dict(size=11))
+    fig.update_yaxes(gridcolor="#F1F5F9", zeroline=False, tickfont=dict(size=11))
     return fig
 
 
@@ -223,40 +186,22 @@ def main() -> None:
     client = build_gold_s3_client()
     available_modes = list_available_modes(client)
     if not available_modes:
-        st.warning(
-            "Nenhuma tabela Gold encontrada em `s3://gold/dashboard/`. "
-            "Execute a DAG `enem_lakehouse_pipeline` no Airflow primeiro."
-        )
+        st.error("Camada Gold vazia em s3://gold/dashboard/.")
         return
 
     with st.sidebar:
-        st.markdown("### 🎓 ENEM Lakehouse")
-        st.caption("PUC Minas • Dados Massivos\nGustavo Costa & João Paulo")
-        st.divider()
-
+        st.markdown("#### Filtros")
         mode = st.selectbox(
-            "Camada Gold ativa",
+            "Base",
             options=available_modes,
-            format_func=lambda m: "Base Completa (16,58M)" if m == "full" else "Amostra Rápida (200k)",
+            format_func=lambda m: "Completa (16,58M)" if m == "full" else "Amostra (200k)",
         )
+        tables = fetch_all_tables(mode)
+        anos = sorted(tables["resumo_anual"]["NU_ANO"].unique().tolist())
+        ano_sel = st.selectbox("Edição (recortes)", options=anos, index=len(anos) - 1)
+        regioes_disp = sorted(tables["abstencao_uf_ano"]["DS_REGIAO_PROVA"].dropna().unique().tolist())
+        reg_sel = st.multiselect("Regiões (UF)", options=regioes_disp, default=regioes_disp)
 
-        st.markdown("#### Stack em Execução")
-        st.markdown(
-            """
-            - **Armazenamento:** MinIO (S3)
-            - **Tabelas:** Apache Iceberg + Postgres
-            - **Motor:** Apache Spark 3.5.3
-            - **ML:** Spark MLlib (LR & RF)
-            - **Orquestração:** Airflow Standalone
-            """
-        )
-        st.divider()
-        st.info(
-            "Análise **descritiva** entre Ruptura (2020–2021) e Retomada (2022–2023). "
-            "Modelos treinados em 2020–2022 e testados em **100% de 2023** sem variáveis de nota."
-        )
-
-    tables = fetch_all_tables(mode)
     resumo = tables["resumo_anual"].sort_values("NU_ANO")
     uf_df = tables["abstencao_uf_ano"]
     renda_df = tables["desempenho_renda"]
@@ -272,119 +217,61 @@ def main() -> None:
     best_auc = float(ml_metricas["AUC_ROC"].max()) if not ml_metricas.empty else 0.0
     test_rows_ml = int(ml_metricas["LINHAS_TESTE"].max()) if not ml_metricas.empty else 0
 
-    dataset_pill = (
-        f"BASE COMPLETA • {fmt_int(total_inscritos)} INSCRIÇÕES (~6,88 GB)"
-        if mode == "full"
-        else f"AMOSTRA DE DESENVOLVIMENTO • {fmt_int(total_inscritos)} INSCRIÇÕES"
-    )
-
     st.markdown(
         f"""
-        <div class="hero-banner">
-          <div class="hero-badge">PUC MINAS • PROCESSAMENTO DE DADOS MASSIVOS • {dataset_pill}</div>
-          <div class="hero-title">Observatório ENEM 2020–2023: Abstenção, Desempenho e Risco Preditivo</div>
-          <p class="hero-sub">
-            Pipeline Lakehouse ponta a ponta (Bronze &rarr; Silver Iceberg &rarr; Gold Spark SQL &amp; MLlib) orquestrado pelo Apache Airflow.
-          </p>
+        <div class="page-header">
+          <h1 class="page-title">ENEM 2020–2023</h1>
+          <span class="page-meta">{fmt_int(total_inscritos)} inscrições &middot; Camada Gold (Apache Iceberg)</span>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    # KPI Row
     k1, k2, k3, k4 = st.columns(4)
     delta_abs = float(r2023["PCT_AUSENTE_TOTAL"] - r2020["PCT_AUSENTE_TOTAL"])
-    delta_media = float(r2023["MEDIA_GERAL"] - r2020["MEDIA_GERAL"])
+    delta_med = float(r2023["MEDIA_GERAL"] - r2020["MEDIA_GERAL"])
     with k1:
-        st.markdown(
-            render_kpi(
-                "Inscrições Processadas",
-                fmt_int(total_inscritos),
-                "4 edições harmonizadas (2020–2023)",
-                accent="",
-                delta_cls="muted",
-            ),
-            unsafe_allow_html=True,
-        )
+        st.markdown(kpi_html("Total de inscrições", fmt_int(total_inscritos), "2020–2023"), unsafe_allow_html=True)
     with k2:
         st.markdown(
-            render_kpi(
-                "Abstenção Total — 2020 (Pico)",
-                fmt_pct(float(r2020["PCT_AUSENTE_TOTAL"])),
-                f"{fmt_int(r2020['TOTAL_AUSENTES_TOTAIS'])} ausentes nos 2 dias",
-                accent="coral",
-                delta_cls="warn",
-            ),
+            kpi_html("Abstenção total (2020)", fmt_pct(float(r2020["PCT_AUSENTE_TOTAL"])), f"{fmt_int(r2020['TOTAL_AUSENTES_TOTAIS'])} ausentes", "neg"),
             unsafe_allow_html=True,
         )
     with k3:
         st.markdown(
-            render_kpi(
-                "Abstenção Total — 2023",
-                fmt_pct(float(r2023["PCT_AUSENTE_TOTAL"])),
-                f"{delta_abs:+.2f} p.p. vs. 2020 • Média {fmt_dec(float(r2023['MEDIA_GERAL']))} ({delta_media:+.1f} pts)".replace(".", ","),
-                accent="teal",
-            ),
+            kpi_html("Abstenção total (2023)", fmt_pct(float(r2023["PCT_AUSENTE_TOTAL"])), f"{delta_abs:+.2f} p.p. vs. 2020".replace(".", ","), "pos"),
             unsafe_allow_html=True,
         )
     with k4:
         st.markdown(
-            render_kpi(
-                "Melhor AUC-ROC (Spark MLlib)",
-                fmt_dec(best_auc, 4),
-                f"Teste temporal 2023 ({fmt_int(test_rows_ml)} inscritos)",
-                accent="amber",
-                delta_cls="muted",
+            kpi_html(
+                "Média geral (2023) / AUC-ROC",
+                f"{fmt_dec(float(r2023['MEDIA_GERAL']))}  ·  {fmt_dec(best_auc, 3)}",
+                f"{delta_med:+.1f} pts vs. 2020 | MLlib ({fmt_int(test_rows_ml)} teste)".replace(".", ","),
             ),
             unsafe_allow_html=True,
         )
 
     st.write("")
 
-    tab1, tab2, tab3, tab4, tab5 = st.tabs(
-        [
-            "📈 1. Panorama 2020–2023",
-            "⚖️ 2. Desigualdades",
-            "🗺️ 3. Mapa Regional / UF",
-            "🤖 4. Modelo Preditivo (MLlib)",
-            "🏗️ 5. Arquitetura & Engenharia",
-        ]
+    tab1, tab2, tab3, tab4 = st.tabs(
+        ["Visão Geral", "Desigualdades", "Regional (UF)", "Modelo Preditivo"]
     )
 
-    # ==================== TAB 1: PANORAMA ====================
+    # -------------------- TAB 1: VISAO GERAL --------------------
     with tab1:
-        st.markdown(
-            f"""
-            <div class="insight-box">
-              <strong>Síntese da Evolução (Ruptura &rarr; Retomada):</strong> Em <strong>2020</strong> (aplicado em jan/2021),
-              a abstenção total atingiu <strong>{fmt_pct(float(r2020['PCT_AUSENTE_TOTAL']))}</strong> ({fmt_pct(float(r2020['PCT_AUSENTE_QUALQUER']))} em &ge;1 dia).
-              Em <strong>2022–2023</strong>, a abstenção estabilizou em torno de <strong>{fmt_pct(float(r2023['PCT_AUSENTE_TOTAL']))}</strong>
-              e a média de Redação avançou <strong>+{fmt_dec(float(r2023['MEDIA_REDACAO'] - r2020['MEDIA_REDACAO']), 1)} pontos</strong>.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        col1, col2 = st.columns(2)
-        with col1:
+        c1, c2 = st.columns(2)
+        with c1:
             fig_combo = make_subplots(specs=[[{"secondary_y": True}]])
-            fig_combo.add_vrect(
-                x0=2019.55, x1=2021.48, fillcolor="#FEF2F2", opacity=0.55, layer="below", line_width=0,
-                annotation_text="Ruptura (2020–2021)", annotation_position="top left",
-                annotation_font=dict(size=11, color="#991B1B"),
-            )
-            fig_combo.add_vrect(
-                x0=2021.52, x1=2023.45, fillcolor="#F0FDF4", opacity=0.55, layer="below", line_width=0,
-                annotation_text="Retomada (2022–2023)", annotation_position="top right",
-                annotation_font=dict(size=11, color="#065F46"),
-            )
             fig_combo.add_trace(
                 go.Bar(
                     x=resumo["NU_ANO"],
                     y=resumo["TOTAL_INSCRITOS"] / 1_000_000 if mode == "full" else resumo["TOTAL_INSCRITOS"],
                     name="Inscritos (M)" if mode == "full" else "Inscritos",
-                    marker_color="#CBD5E1",
-                    opacity=0.85,
+                    marker_color="#E2E8F0",
+                    hovertemplate="Edição %{x}<br>Inscritos: %{y:.2f}M<extra></extra>"
+                    if mode == "full"
+                    else "Edição %{x}<br>Inscritos: %{y:,}<extra></extra>",
                 ),
                 secondary_y=False,
             )
@@ -392,12 +279,12 @@ def main() -> None:
                 go.Scatter(
                     x=resumo["NU_ANO"],
                     y=resumo["PCT_AUSENTE_TOTAL"],
-                    name="Ausente Total (%)",
+                    name="Ausente total (%)",
                     mode="lines+markers+text",
                     text=[f"{v:.1f}%" for v in resumo["PCT_AUSENTE_TOTAL"]],
                     textposition="bottom center",
-                    line=dict(color=CORAL, width=3),
-                    marker=dict(size=9),
+                    line=dict(color=RISK, width=2.5),
+                    marker=dict(size=7),
                 ),
                 secondary_y=True,
             )
@@ -405,88 +292,54 @@ def main() -> None:
                 go.Scatter(
                     x=resumo["NU_ANO"],
                     y=resumo["PCT_AUSENTE_QUALQUER"],
-                    name="Ausente ≥ 1 Dia (%)",
-                    mode="lines+markers+text",
-                    text=[f"{v:.1f}%" for v in resumo["PCT_AUSENTE_QUALQUER"]],
-                    textposition="top center",
-                    line=dict(color=AMBER, width=2.5, dash="dot"),
-                    marker=dict(size=8),
+                    name="Ausente ≥ 1 dia (%)",
+                    mode="lines+markers",
+                    line=dict(color=TEXT_MUTED, width=2, dash="dot"),
+                    marker=dict(size=6),
                 ),
                 secondary_y=True,
             )
-            fig_combo.update_layout(title="Volume de Inscritos e Taxa de Abstenção (2020–2023)")
-            fig_combo.update_xaxes(dtick=1, title="Edição")
-            fig_combo.update_yaxes(title_text="Inscritos (milhões)" if mode == "full" else "Inscritos", secondary_y=False)
-            fig_combo.update_yaxes(title_text="Abstenção (%)", range=[0, 68], secondary_y=True, showgrid=False)
-            st.plotly_chart(style_fig(fig_combo, height=430), width="stretch")
+            fig_combo.update_layout(title="Inscritos e taxa de abstenção")
+            fig_combo.update_xaxes(dtick=1)
+            fig_combo.update_yaxes(title_text="Milhões" if mode == "full" else "Inscritos", secondary_y=False)
+            fig_combo.update_yaxes(title_text="%", range=[0, 65], secondary_y=True, showgrid=False)
+            st.plotly_chart(clean_fig(fig_combo, height=390), width="stretch")
 
-        with col2:
-            area_map = {
-                "MEDIA_REDACAO": ("Redação", NAVY),
-                "MEDIA_MT": ("Matemática", TEAL),
-                "MEDIA_CH": ("Ciências Humanas", BLUE),
-                "MEDIA_LC": ("Linguagens", AMBER),
-                "MEDIA_CN": ("Ciências da Natureza", CORAL),
-            }
+        with c2:
+            areas = [
+                ("MEDIA_REDACAO", "Redação", PRIMARY, 2.8),
+                ("MEDIA_MT", "Matemática", ACCENT, 2.0),
+                ("MEDIA_CH", "Humanas", TEAL, 2.0),
+                ("MEDIA_LC", "Linguagens", "#64748B", 1.8),
+                ("MEDIA_CN", "Natureza", "#94A3B8", 1.8),
+            ]
             fig_notas = go.Figure()
-            for col_name, (label, color) in area_map.items():
+            for col, label, color, width in areas:
                 fig_notas.add_trace(
                     go.Scatter(
                         x=resumo["NU_ANO"],
-                        y=resumo[col_name],
+                        y=resumo[col],
                         name=label,
-                        mode="lines+markers+text" if col_name in ("MEDIA_REDACAO", "MEDIA_CN") else "lines+markers",
-                        text=[f"{v:.0f}" for v in resumo[col_name]] if col_name in ("MEDIA_REDACAO", "MEDIA_CN") else None,
-                        textposition="top center" if col_name == "MEDIA_REDACAO" else "bottom center",
-                        line=dict(color=color, width=3 if col_name == "MEDIA_REDACAO" else 2.2),
-                        marker=dict(size=8),
+                        mode="lines+markers",
+                        line=dict(color=color, width=width),
+                        marker=dict(size=6),
                     )
                 )
             fig_notas.update_layout(
-                title="Evolução das Notas Médias por Área (Apenas Presentes)",
-                yaxis=dict(title="Nota Média", range=[460, 650]),
-                xaxis=dict(dtick=1, title="Edição"),
+                title="Média das notas por área (presentes)",
+                xaxis=dict(dtick=1),
+                yaxis=dict(range=[470, 640]),
             )
-            st.plotly_chart(style_fig(fig_notas, height=430), width="stretch")
+            st.plotly_chart(clean_fig(fig_notas, height=390), width="stretch")
 
-        with st.expander("📋 Ver tabela consolidada anual (camada Gold — resumo_anual)"):
+        with st.expander("Tabela anual"):
             st.dataframe(resumo, width="stretch", hide_index=True)
 
-    # ==================== TAB 2: DESIGUALDADES ====================
+    # -------------------- TAB 2: DESIGUALDADES --------------------
     with tab2:
-        ctrl1, ctrl2, ctrl3 = st.columns([1.2, 1.4, 2.4])
-        anos = sorted(renda_df["NU_ANO"].unique())
-        ano_sel = ctrl1.selectbox("Edição em foco", anos, index=len(anos) - 1)
-        metrica_perfil = ctrl2.radio(
-            "Métrica em Cor/Raça e Sexo",
-            options=["PCT_AUSENTE_TOTAL", "MEDIA_GERAL", "MEDIA_REDACAO"],
-            format_func=lambda m: {
-                "PCT_AUSENTE_TOTAL": "Abstenção Total (%)",
-                "MEDIA_GERAL": "Média Geral",
-                "MEDIA_REDACAO": "Redação",
-            }[m],
-            horizontal=True,
-        )
-
         renda_ano = renda_df[
             (renda_df["NU_ANO"] == ano_sel) & (renda_df["DS_FAIXA_RENDA_SM"] != "NAO INFORMADO")
         ].sort_values("ORDEM_RENDA")
-
-        if not renda_ano.empty:
-            low_inc = renda_ano.iloc[0]
-            high_inc = renda_ano.iloc[-1]
-            st.markdown(
-                f"""
-                <div class="insight-box">
-                  <strong>Gap Socioeconômico ({ano_sel}):</strong> Candidatos em <strong>{low_inc['DS_FAIXA_RENDA_SM']}</strong>
-                  registraram <strong>{fmt_pct(float(low_inc['PCT_AUSENTE_TOTAL']))}</strong> de abstenção e média <strong>{fmt_dec(float(low_inc['MEDIA_GERAL']))}</strong>,
-                  contra <strong>{fmt_pct(float(high_inc['PCT_AUSENTE_TOTAL']))}</strong> e <strong>{fmt_dec(float(high_inc['MEDIA_GERAL']))}</strong> em
-                  <strong>{high_inc['DS_FAIXA_RENDA_SM']}</strong> — uma diferença de <strong>+{fmt_dec(float(high_inc['MEDIA_GERAL'] - low_inc['MEDIA_GERAL']), 1)} pontos</strong> na média geral
-                  e <strong>+{fmt_dec(float(high_inc['MEDIA_REDACAO'] - low_inc['MEDIA_REDACAO']), 1)} pontos</strong> na Redação.
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
 
         r1, r2 = st.columns(2)
         with r1:
@@ -501,14 +354,13 @@ def main() -> None:
                 y="PCT_AUSENTE_TOTAL",
                 color="EDICAO",
                 barmode="group",
-                text_auto=".1f",
-                color_discrete_map={"2020": "#94A3B8", str(ano_sel): NAVY},
-                title=f"Abstenção Total (%) por Faixa de Renda (2020 vs. {ano_sel})",
-                labels={"DS_FAIXA_RENDA_SM": "Faixa de Renda (SM)", "PCT_AUSENTE_TOTAL": "Abstenção (%)"},
+                color_discrete_map={"2020": MUTED, str(ano_sel): PRIMARY},
+                title=f"Abstenção por faixa de renda (2020 vs. {ano_sel})",
+                labels={"DS_FAIXA_RENDA_SM": "", "PCT_AUSENTE_TOTAL": "%"},
             )
-            fig_r_abs.update_traces(texttemplate="%{y:.1f}%", textposition="outside")
+            fig_r_abs.update_traces(texttemplate="%{y:.1f}%", textposition="outside", textfont_size=10)
             fig_r_abs.update_yaxes(range=[0, 70])
-            st.plotly_chart(style_fig(fig_r_abs, height=400), width="stretch")
+            st.plotly_chart(clean_fig(fig_r_abs, height=370), width="stretch")
 
         with r2:
             fig_r_nota = go.Figure()
@@ -516,10 +368,11 @@ def main() -> None:
                 go.Bar(
                     x=renda_ano["DS_FAIXA_RENDA_SM"],
                     y=renda_ano["MEDIA_GERAL"],
-                    name="Média Geral",
-                    marker_color=TEAL,
+                    name="Média geral",
+                    marker_color=ACCENT,
                     text=[f"{v:.0f}" for v in renda_ano["MEDIA_GERAL"]],
                     textposition="outside",
+                    textfont=dict(size=10),
                 )
             )
             fig_r_nota.add_trace(
@@ -527,65 +380,64 @@ def main() -> None:
                     x=renda_ano["DS_FAIXA_RENDA_SM"],
                     y=renda_ano["MEDIA_REDACAO"],
                     name="Redação",
-                    marker_color=NAVY,
+                    marker_color=PRIMARY,
                     text=[f"{v:.0f}" for v in renda_ano["MEDIA_REDACAO"]],
                     textposition="outside",
+                    textfont=dict(size=10),
                 )
             )
             fig_r_nota.update_layout(
                 barmode="group",
-                title=f"Desempenho Médio por Faixa de Renda Harmonizada ({ano_sel})",
-                xaxis_title="Faixa de Renda (SM)",
-                yaxis=dict(title="Nota Média", range=[0, 880]),
+                title=f"Notas médias por faixa de renda ({ano_sel})",
+                yaxis=dict(range=[0, 860]),
             )
-            st.plotly_chart(style_fig(fig_r_nota, height=400), width="stretch")
+            st.plotly_chart(clean_fig(fig_r_nota, height=370), width="stretch")
 
         p1, p2 = st.columns(2)
         with p1:
+            metrica = st.segmented_control(
+                "Métrica",
+                options=["PCT_AUSENTE_TOTAL", "MEDIA_GERAL", "MEDIA_REDACAO"],
+                default="PCT_AUSENTE_TOTAL",
+                format_func=lambda m: {
+                    "PCT_AUSENTE_TOTAL": "Abstenção (%)",
+                    "MEDIA_GERAL": "Média geral",
+                    "MEDIA_REDACAO": "Redação",
+                }[m],
+                label_visibility="collapsed",
+            ) or "PCT_AUSENTE_TOTAL"
             perfil_ano = perfil_df[
                 (perfil_df["NU_ANO"] == ano_sel) & (perfil_df["DS_COR_RACA"] != "NAO DECLARADO")
-            ].copy()
+            ]
             order_raca = (
-                perfil_ano.groupby("DS_COR_RACA")[metrica_perfil]
-                .mean()
-                .sort_values(ascending=False)
-                .index.tolist()
+                perfil_ano.groupby("DS_COR_RACA")[metrica].mean().sort_values(ascending=False).index.tolist()
             )
-            fig_perfil = px.bar(
+            fig_p = px.bar(
                 perfil_ano,
                 x="DS_COR_RACA",
-                y=metrica_perfil,
+                y=metrica,
                 color="DS_SEXO",
                 barmode="group",
                 category_orders={"DS_COR_RACA": order_raca},
-                color_discrete_map={"FEMININO": TEAL, "MASCULINO": NAVY},
-                title=f"Recorte por Cor/Raça e Sexo ({ano_sel})",
-                labels={
-                    "DS_COR_RACA": "Cor / Raça",
-                    "PCT_AUSENTE_TOTAL": "Abstenção Total (%)",
-                    "MEDIA_GERAL": "Média Geral",
-                    "MEDIA_REDACAO": "Redação",
-                },
+                color_discrete_map={"FEMININO": TEAL, "MASCULINO": PRIMARY},
+                title=f"Cor/raça e sexo ({ano_sel})",
+                labels={"DS_COR_RACA": "", metrica: ""},
             )
-            fmt_tpl = "%{y:.1f}%" if metrica_perfil == "PCT_AUSENTE_TOTAL" else "%{y:.0f}"
-            fig_perfil.update_traces(texttemplate=fmt_tpl, textposition="outside")
-            st.plotly_chart(style_fig(fig_perfil, height=400), width="stretch")
+            st.plotly_chart(clean_fig(fig_p, height=340), width="stretch")
 
         with p2:
             esc_raw = escola_df[
-                (escola_df["NU_ANO"] == ano_sel) & (escola_df["DS_TIPO_ESCOLA"].isin(["PUBLICA", "PRIVADA", "NAO RESPONDEU"]))
-            ].copy()
-            # Media ponderada real por TOTAL_INSCRITOS
+                (escola_df["NU_ANO"] == ano_sel)
+                & (escola_df["DS_TIPO_ESCOLA"].isin(["PUBLICA", "PRIVADA", "NAO RESPONDEU"]))
+            ]
             esc_rows = []
             for tipo, grp in esc_raw.groupby("DS_TIPO_ESCOLA"):
                 tot = grp["TOTAL_INSCRITOS"].sum()
                 esc_rows.append(
                     {
                         "DS_TIPO_ESCOLA": tipo,
-                        "TOTAL_INSCRITOS": tot,
                         "PCT_AUSENTE_TOTAL": (grp["PCT_AUSENTE_TOTAL"] * grp["TOTAL_INSCRITOS"]).sum() / tot,
                         "MEDIA_GERAL": (grp["MEDIA_GERAL"] * grp["TOTAL_INSCRITOS"]).sum() / tot,
-                        "MEDIA_REDACAO": (grp["MEDIA_REDACAO"] * grp["TOTAL_INSCRITOS"]).sum() / tot,
                     }
                 )
             esc_agg = pd.DataFrame(esc_rows).sort_values("MEDIA_GERAL", ascending=False)
@@ -594,10 +446,11 @@ def main() -> None:
                 go.Bar(
                     x=esc_agg["DS_TIPO_ESCOLA"],
                     y=esc_agg["MEDIA_GERAL"],
-                    name="Média Geral",
-                    marker_color=NAVY,
-                    text=[f"{v:.1f}" for v in esc_agg["MEDIA_GERAL"]],
+                    name="Média geral",
+                    marker_color=PRIMARY,
+                    text=[f"{v:.0f}" for v in esc_agg["MEDIA_GERAL"]],
                     textposition="outside",
+                    textfont=dict(size=10),
                 ),
                 secondary_y=False,
             )
@@ -605,48 +458,27 @@ def main() -> None:
                 go.Scatter(
                     x=esc_agg["DS_TIPO_ESCOLA"],
                     y=esc_agg["PCT_AUSENTE_TOTAL"],
-                    name="Abstenção Total (%)",
+                    name="Abstenção (%)",
                     mode="lines+markers+text",
                     text=[f"{v:.1f}%" for v in esc_agg["PCT_AUSENTE_TOTAL"]],
                     textposition="top center",
-                    line=dict(color=CORAL, width=3),
-                    marker=dict(size=10),
+                    line=dict(color=RISK, width=2.5),
+                    marker=dict(size=8),
                 ),
                 secondary_y=True,
             )
-            fig_esc.update_layout(title=f"Rede Escolar: Média Geral vs. Abstenção ({ano_sel})")
-            fig_esc.update_yaxes(title_text="Média Geral", range=[0, 730], secondary_y=False)
-            fig_esc.update_yaxes(title_text="Abstenção (%)", range=[0, 45], secondary_y=True, showgrid=False)
-            st.plotly_chart(style_fig(fig_esc, height=400), width="stretch")
+            fig_esc.update_layout(title=f"Tipo de escola: nota vs. abstenção ({ano_sel})")
+            fig_esc.update_yaxes(range=[0, 720], secondary_y=False)
+            fig_esc.update_yaxes(range=[0, 42], secondary_y=True, showgrid=False)
+            st.plotly_chart(clean_fig(fig_esc, height=385), width="stretch")
 
-    # ==================== TAB 3: REGIONAL / UF ====================
+    # -------------------- TAB 3: REGIONAL (UF) --------------------
     with tab3:
-        f1, f2 = st.columns([1, 2])
-        ano_uf = f1.selectbox("Edição (UF)", anos, index=len(anos) - 1, key="ano_uf")
-        regioes = ["TODAS"] + sorted(uf_df["DS_REGIAO_PROVA"].dropna().unique().tolist())
-        reg_sel = f2.multiselect("Filtrar Regiões", regioes[1:], default=regioes[1:])
-
         uf_ano = uf_df[
-            (uf_df["NU_ANO"] == ano_uf) & (uf_df["DS_REGIAO_PROVA"].isin(reg_sel))
+            (uf_df["NU_ANO"] == ano_sel) & (uf_df["DS_REGIAO_PROVA"].isin(reg_sel))
         ].sort_values("PCT_AUSENTE_TOTAL", ascending=True)
 
-        if not uf_ano.empty:
-            worst = uf_ano.iloc[-1]
-            best = uf_ano.iloc[0]
-            st.markdown(
-                f"""
-                <div class="insight-box">
-                  <strong>Desigualdade Territorial ({ano_sel if ano_uf == ano_sel else ano_uf}):</strong>
-                  Maior abstenção em <strong>{worst['SG_UF_PROVA']} ({worst['DS_REGIAO_PROVA']})</strong> com
-                  <strong>{fmt_pct(float(worst['PCT_AUSENTE_TOTAL']))}</strong>; menor em
-                  <strong>{best['SG_UF_PROVA']} ({best['DS_REGIAO_PROVA']})</strong> com
-                  <strong>{fmt_pct(float(best['PCT_AUSENTE_TOTAL']))}</strong>.
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-        u1, u2 = st.columns([1.15, 1])
+        u1, u2 = st.columns([1.1, 1])
         with u1:
             fig_uf = px.bar(
                 uf_ano,
@@ -655,15 +487,16 @@ def main() -> None:
                 color="DS_REGIAO_PROVA",
                 orientation="h",
                 color_discrete_map=REGION_COLORS,
-                title=f"Ranking de Abstenção Total (%) por UF ({ano_uf})",
-                labels={"PCT_AUSENTE_TOTAL": "Abstenção Total (%)", "SG_UF_PROVA": "UF"},
+                title=f"Abstenção total por UF ({ano_sel})",
+                labels={"PCT_AUSENTE_TOTAL": "%", "SG_UF_PROVA": ""},
             )
-            fig_uf.update_traces(texttemplate="%{x:.1f}%", textposition="outside")
-            fig_uf.update_xaxes(range=[0, max(50, float(uf_ano["PCT_AUSENTE_TOTAL"].max()) + 8)] if not uf_ano.empty else [0, 50])
-            st.plotly_chart(style_fig(fig_uf, height=580), width="stretch")
+            fig_uf.update_traces(texttemplate="%{x:.1f}%", textposition="outside", textfont_size=10)
+            if not uf_ano.empty:
+                fig_uf.update_xaxes(range=[0, float(uf_ano["PCT_AUSENTE_TOTAL"].max()) + 7])
+            st.plotly_chart(clean_fig(fig_uf, height=560), width="stretch")
 
         with u2:
-            fig_scatter = px.scatter(
+            fig_sc = px.scatter(
                 uf_ano,
                 x="PCT_AUSENTE_TOTAL",
                 y="MEDIA_GERAL",
@@ -671,42 +504,24 @@ def main() -> None:
                 color="DS_REGIAO_PROVA",
                 text="SG_UF_PROVA",
                 color_discrete_map=REGION_COLORS,
-                size_max=42,
-                title=f"Relação Abstenção × Média Geral por UF ({ano_uf})",
-                labels={
-                    "PCT_AUSENTE_TOTAL": "Abstenção Total (%)",
-                    "MEDIA_GERAL": "Média Geral",
-                    "TOTAL_INSCRITOS": "Inscritos",
-                },
+                size_max=36,
+                title=f"Abstenção × Média geral por UF ({ano_sel})",
+                labels={"PCT_AUSENTE_TOTAL": "Abstenção (%)", "MEDIA_GERAL": "Média geral"},
             )
-            fig_scatter.update_traces(textposition="top center", textfont=dict(size=10, color="#0F172A"))
-            st.plotly_chart(style_fig(fig_scatter, height=580), width="stretch")
+            fig_sc.update_traces(textposition="top center", textfont=dict(size=10, color="#334155"))
+            st.plotly_chart(clean_fig(fig_sc, height=560), width="stretch")
 
-        with st.expander("📋 Ver tabela completa por UF"):
+        with st.expander("Tabela por UF"):
             st.dataframe(
                 uf_ano.sort_values("PCT_AUSENTE_TOTAL", ascending=False),
                 width="stretch",
                 hide_index=True,
             )
 
-    # ==================== TAB 4: SPARK MLLIB ====================
+    # -------------------- TAB 4: MODELO PREDITIVO --------------------
     with tab4:
-        st.markdown(
-            f"""
-            <div class="insight-box">
-              <strong>Modelagem Distribuída Anti-Leakage (Spark MLlib):</strong>
-              Split temporal estrito com treino em <strong>2020–2022</strong> e avaliação em
-              <strong>100% dos {fmt_int(test_rows_ml)} inscritos de 2023</strong>, usando exclusivamente
-              <strong>18 atributos prévios à prova</strong> (perfil, escolaridade, local e questionário socioeconômico).
-              Nenhuma nota ou status de prova entra no modelo.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-        # Comparacao grafica dos modelos
-        m_top1, m_top2 = st.columns([1.2, 1])
-        with m_top1:
+        m1, m2 = st.columns([1.25, 1])
+        with m1:
             metric_cols = ["AUC_ROC", "AUC_PR", "ACCURACY", "PRECISION", "RECALL", "F1_SCORE"]
             melted = ml_metricas.melt(
                 id_vars=["MODELO"], value_vars=metric_cols, var_name="METRICA", value_name="VALOR"
@@ -717,20 +532,21 @@ def main() -> None:
                 y="VALOR",
                 color="MODELO",
                 barmode="group",
-                color_discrete_map={"LOGISTIC_REGRESSION": NAVY, "RANDOM_FOREST": TEAL},
-                title="Comparação de Desempenho no Teste Temporal (2023)",
-                labels={"METRICA": "Métrica", "VALOR": "Score (0 a 1)"},
+                color_discrete_map={"LOGISTIC_REGRESSION": PRIMARY, "RANDOM_FOREST": ACCENT},
+                title="Métricas no teste temporal (2023)",
+                labels={"METRICA": "", "VALOR": ""},
             )
-            fig_m.update_traces(texttemplate="%{y:.3f}", textposition="outside")
+            fig_m.update_traces(texttemplate="%{y:.3f}", textposition="outside", textfont_size=10)
             fig_m.update_yaxes(range=[0, 0.85])
-            st.plotly_chart(style_fig(fig_m, height=370), width="stretch")
+            st.plotly_chart(clean_fig(fig_m, height=360), width="stretch")
 
-        with m_top2:
-            modelo_cm = st.selectbox(
-                "Matriz de Confusão (Teste 2023)",
+        with m2:
+            modelo_sel = st.selectbox(
+                "Matriz de confusão",
                 options=ml_metricas["MODELO"].tolist(),
+                label_visibility="collapsed",
             )
-            row_cm = ml_metricas[ml_metricas["MODELO"] == modelo_cm].iloc[0]
+            row_cm = ml_metricas[ml_metricas["MODELO"] == modelo_sel].iloc[0]
             cm_z = [[int(row_cm["TN"]), int(row_cm["FP"])], [int(row_cm["FN"]), int(row_cm["TP"])]]
             cm_text = [
                 [f"TN<br>{fmt_int(row_cm['TN'])}", f"FP<br>{fmt_int(row_cm['FP'])}"],
@@ -739,40 +555,34 @@ def main() -> None:
             fig_cm = go.Figure(
                 data=go.Heatmap(
                     z=cm_z,
-                    x=["Previsto: Presente (0)", "Previsto: Ausente (1)"],
-                    y=["Real: Presente (0)", "Real: Ausente (1)"],
+                    x=["Previsto: 0", "Previsto: 1"],
+                    y=["Real: 0", "Real: 1"],
                     text=cm_text,
                     texttemplate="%{text}",
-                    colorscale=[[0, "#EEF4F8"], [1, "#12284C"]],
+                    colorscale=[[0, "#F1F5F9"], [1, "#1E293B"]],
                     showscale=False,
                 )
             )
-            fig_cm.update_layout(title=f"Matriz de Confusão — {modelo_cm}")
-            st.plotly_chart(style_fig(fig_cm, height=315, legend_top=False), width="stretch")
+            fig_cm.update_layout(title=f"Matriz de confusão — {modelo_sel}")
+            st.plotly_chart(clean_fig(fig_cm, height=305, show_legend=False), width="stretch")
 
-        m_bot1, m_bot2 = st.columns([1.15, 1])
-        with m_bot1:
-            top_fi = ml_fi.head(10).sort_values("IMPORTANCIA_PCT", ascending=True).copy()
-            top_fi["GRUPO"] = top_fi["FEATURE"].apply(
-                lambda f: "TRAJETORIA / IDADE"
-                if f in {"TP_FAIXA_ETARIA", "DS_ST_CONCLUSAO", "DS_TEMPO_CONCLUSAO", "DS_TIPO_ESCOLA", "IN_TREINEIRO"}
-                else "SOCIOECONOMICO / PERFIL"
-            )
+        b1, b2 = st.columns([1.15, 1])
+        with b1:
+            top_fi = ml_fi.head(10).sort_values("IMPORTANCIA_PCT", ascending=True)
             fig_fi = px.bar(
                 top_fi,
                 x="IMPORTANCIA_PCT",
                 y="DESCRICAO_FEATURE",
-                color="GRUPO",
                 orientation="h",
-                color_discrete_map={"TRAJETORIA / IDADE": NAVY, "SOCIOECONOMICO / PERFIL": TEAL},
-                title="Top 10 Fatores de Risco de Abstenção (Random Forest)",
-                labels={"IMPORTANCIA_PCT": "Importância (%)", "DESCRICAO_FEATURE": ""},
+                color_discrete_sequence=[PRIMARY],
+                title="Top 10 fatores de risco (Random Forest)",
+                labels={"IMPORTANCIA_PCT": "%", "DESCRICAO_FEATURE": ""},
             )
-            fig_fi.update_traces(texttemplate="%{x:.1f}%", textposition="outside")
+            fig_fi.update_traces(texttemplate="%{x:.1f}%", textposition="outside", textfont_size=10)
             fig_fi.update_xaxes(range=[0, float(top_fi["IMPORTANCIA_PCT"].max()) * 1.18])
-            st.plotly_chart(style_fig(fig_fi, height=430), width="stretch")
+            st.plotly_chart(clean_fig(fig_fi, height=400, show_legend=False), width="stretch")
 
-        with m_bot2:
+        with b2:
             fig_cal = px.scatter(
                 ml_uf,
                 x="RISCO_MEDIO_PREVISTO_PCT",
@@ -781,60 +591,12 @@ def main() -> None:
                 color="DS_REGIAO_PROVA",
                 text="SG_UF_PROVA",
                 color_discrete_map=REGION_COLORS,
-                size_max=34,
-                title="Risco Médio Previsto vs. Taxa Real por UF (2023)",
-                labels={
-                    "RISCO_MEDIO_PREVISTO_PCT": "Risco Médio Previsto (%)",
-                    "TAXA_REAL_AUSENCIA_PCT": "Taxa Real de Abstenção (%)",
-                },
+                size_max=30,
+                title="Risco previsto vs. taxa real por UF (2023)",
+                labels={"RISCO_MEDIO_PREVISTO_PCT": "Previsto (%)", "TAXA_REAL_AUSENCIA_PCT": "Real (%)"},
             )
-            fig_cal.update_traces(textposition="top center", textfont=dict(size=10))
-            st.plotly_chart(style_fig(fig_cal, height=430), width="stretch")
-
-    # ==================== TAB 5: ARQUITETURA & ENGENHARIA ====================
-    with tab5:
-        st.markdown(
-            """
-            <div class="insight-box">
-              <strong>Engenharia de Dados Massivos:</strong> Toda a infraestrutura roda em containers Docker nomeados
-              (<code>enem-postgres</code>, <code>enem-minio</code>, <code>enem-spark-master</code>, <code>enem-spark-worker</code>,
-              <code>enem-airflow</code> e <code>enem-streamlit</code>), com <strong>53 testes automatizados</strong> em <code>pytest</code>.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        a1, a2 = st.columns(2)
-        with a1:
-            st.markdown("#### Camadas do Lakehouse Medalhão")
-            st.dataframe(
-                pd.DataFrame(
-                    [
-                        ("Bronze", "MinIO (S3)", "CSVs brutos (6,88 GB), dicionários e _manifest.json sem alterações."),
-                        ("Silver", "Apache Iceberg + MinIO", "16,58M registros tipados, MAIÚSCULO sem acentos, Q006 em SM e particionado por NU_ANO."),
-                        ("Gold Analytics", "Spark SQL → Iceberg", "5 tabelas agregadas (anual, UF, renda, perfil e trajetória escolar)."),
-                        ("Gold MLlib", "Spark MLlib → Iceberg", "Logistic Regression & Random Forest anti-leakage + Feature Importance."),
-                        ("Orquestração", "Airflow Standalone", "DAG enem_lakehouse_pipeline automatizando toda a esteira."),
-                    ],
-                    columns=["Camada", "Tecnologia", "Responsabilidade"],
-                ),
-                width="stretch",
-                hide_index=True,
-            )
-        with a2:
-            st.markdown("#### Principais Desafios Técnicos Resolvidos")
-            st.dataframe(
-                pd.DataFrame(
-                    [
-                        ("Harmonização 2020–2023", "Q006 em salários mínimos, deslocamento anual de TP_ANO_CONCLUIU e código 6 de raça/cor em 2023."),
-                        ("TLS INEP (RNP ICPEdu)", "Suporte explícito a --ca-bundle e --no-verify-ssl coberto por teste de regressão."),
-                        ("Python 3.11 vs. 3.8", "Spark Job Runner HTTP com allowlist fixa no Spark Master acionado pelo Airflow."),
-                        ("OOM 137 em 16,58M linhas", "StringIndexer multi-coluna, sem .cache() em RAM e AUC via histograma de 1.000 bins no Spark SQL."),
-                    ],
-                    columns=["Desafio", "Solução Aplicada"],
-                ),
-                width="stretch",
-                hide_index=True,
-            )
+            fig_cal.update_traces(textposition="top center", textfont=dict(size=10, color="#334155"))
+            st.plotly_chart(clean_fig(fig_cal, height=400), width="stretch")
 
 
 if __name__ == "__main__":
