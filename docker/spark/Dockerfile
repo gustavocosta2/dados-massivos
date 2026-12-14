@@ -7,4 +7,6 @@ ADD --chmod=0644 https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundl
 ADD --chmod=0644 https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.7.1/iceberg-spark-runtime-3.5_2.12-1.7.1.jar /opt/spark/jars/iceberg-spark-runtime-3.5_2.12-1.7.1.jar
 ADD --chmod=0644 https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.3/postgresql-42.7.3.jar /opt/spark/jars/postgresql-42.7.3.jar
 
+RUN pip3 install --no-cache-dir "numpy<1.25" "pandas<2.1"
+
 USER spark

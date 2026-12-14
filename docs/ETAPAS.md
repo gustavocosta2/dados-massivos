@@ -43,19 +43,19 @@ Documento de acompanhamento das etapas do projeto **Lakehouse + Predição de Ab
 
 ---
 
-## Etapa 4 — Agregações Analíticas e Machine Learning (Camada Gold)
+## Etapa 4 — Agregações Analíticas e Machine Learning (Camada Gold) *(Concluída)*
 
 ### 4.1 Gold Analítica (`Spark SQL`)
-- [ ] Calcular taxa de abstenção por ano, UF, dependência administrativa da escola, renda (`Q006`), raça/cor e sexo.
-- [ ] Calcular estatísticas de desempenho (`CN`, `CH`, `LC`, `MT` e `Redação`) pelos mesmos recortes.
-- [ ] Gravar as tabelas agregadas em formato **Apache Iceberg** (`iceberg.enem_gold.*`).
+- [x] Calcular taxa de abstenção por ano, UF, dependência administrativa da escola, renda (`Q006`), raça/cor e sexo.
+- [x] Calcular estatísticas de desempenho (`CN`, `CH`, `LC`, `MT` e `Redação`) pelos mesmos recortes (apenas sobre presentes).
+- [x] Gravar as 5 tabelas agregadas em formato **Apache Iceberg** (`iceberg.enem_gold.resumo_anual`, `abstencao_uf_ano`, `desempenho_renda`, `desempenho_perfil`, `desempenho_trajetoria_escolar`).
 
 ### 4.2 Modelo Preditivo de Risco de Abstenção (`Spark MLlib`)
-- [ ] Selecionar apenas *features* anteriores à prova (perfil, escola, local e `Q001–Q025`), garantindo ausência de *data leakage* (sem notas ou status de redação).
-- [ ] Realizar *split* temporal (treino em **2020–2022**, teste em **2023**).
-- [ ] Treinar e comparar modelos de classificação binária (ex.: `LogisticRegression`, `RandomForestClassifier` / `GBTClassifier`).
-- [ ] Avaliar métricas (AUC-ROC, F1-Score, Precision, Recall) e extrair a importância das variáveis (*Feature Importance*).
-- [ ] Salvar métricas, importância das variáveis e resultados na camada Gold (`iceberg.enem_gold.ml_*`).
+- [x] Selecionar apenas *features* anteriores à prova (perfil, escola, local e `Q001/Q002/Q005/Q006/Q024/Q025`), garantindo ausência de *data leakage* validada por testes automatizados.
+- [x] Realizar *split* temporal (treino em **2020–2022**, teste em **2023**).
+- [x] Treinar e comparar modelos de classificação binária (`LogisticRegression` vs. `RandomForestClassifier` com balanceamento de peso de classe).
+- [x] Avaliar métricas (AUC-ROC, AUC-PR, Accuracy, Precision, Recall, F1) e extrair a importância das variáveis (*Feature Importance*).
+- [x] Salvar métricas, importância das variáveis e risco por UF na camada Gold (`iceberg.enem_gold.ml_metricas`, `ml_feature_importance`, `ml_risco_por_uf`).
 
 ---
 
