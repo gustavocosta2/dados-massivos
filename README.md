@@ -3,7 +3,9 @@
 Repositório do trabalho final da disciplina **Processamento de Dados Massivos** (Ciência de Dados e Inteligência Artificial — PUC Minas).
 
 - **Integrantes:** Gustavo Costa e João Paulo
+- **Relatório Técnico Final (PDF):** [docs/relatorio_tecnico_enem_2020_2023.pdf](docs/relatorio_tecnico_enem_2020_2023.pdf)
 - **Documento de caracterização e proposta:** [docs/caracterizacao_microdados_enem_2020-2023.pdf](docs/caracterizacao_microdados_enem_2020-2023.pdf)
+- **Roteiro de etapas:** [docs/ETAPAS.md](docs/ETAPAS.md)
 
 ---
 
@@ -51,6 +53,35 @@ flowchart LR
 3. **Agregações Analíticas (`Gold`):** Um job Spark SQL consulta `iceberg.enem_silver.participantes` e gera tabelas Iceberg agregadas por UF, ano, renda, raça/cor, sexo e rede escolar.
 4. **Modelagem Preditiva (`Gold`):** Um job Spark MLlib treina e avalia classificadores (validação temporal: treino em 2020–2022 e teste em 2023) usando apenas atributos anteriores à prova para prever o risco de ausência, salvando métricas e importância das variáveis na camada `gold`.
 5. **Consumo (`Streamlit`):** O dashboard lê as tabelas prontas da camada `gold` para exibição interativa.
+
+---
+
+## Como Executar Localmente
+
+```bash
+# 1. Subir toda a infraestrutura containerizada
+docker compose up -d --build
+
+# 2. Executar a suíte de 53 testes automatizados
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/pytest -v
+
+# 3. Disparar o pipeline completo via Apache Airflow (modo sample ou full)
+docker exec enem-airflow airflow dags test enem_lakehouse_pipeline 2026-12-14
+# Ou modo full (~6,88 GB / 16,58M registros):
+docker exec enem-airflow airflow dags test enem_lakehouse_pipeline 2026-12-15 --conf '{"mode":"full"}'
+```
+
+### Serviços e Portas
+
+| Container | Serviço | URL Local |
+| :--- | :--- | :--- |
+| `enem-streamlit` | Dashboard Analítico e ML | http://localhost:8501 |
+| `enem-airflow` | Apache Airflow Standalone | http://localhost:8082 |
+| `enem-spark-master` | Spark Master UI | http://localhost:8080 |
+| `enem-spark-worker` | Spark Worker UI | http://localhost:8081 |
+| `enem-minio` | MinIO Console / API S3 | http://localhost:19001 / `:19000` |
+| `enem-postgres` | PostgreSQL (Iceberg JDBC + Airflow) | `localhost:5432` |
 
 ---
 

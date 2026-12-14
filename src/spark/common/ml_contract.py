@@ -91,3 +91,44 @@ def compute_binary_metrics(tp: int, fp: int, tn: int, fn: int) -> dict[str, floa
         "recall": round(recall, 4),
         "f1_score": round(f1, 4),
     }
+
+
+def compute_auc_from_histogram(
+    bins: Iterable[tuple[int, int, int]],
+) -> tuple[float, float]:
+    """Calcula AUC-ROC e AUC-PR via histograma ordenado por probabilidade decrescente.
+
+    Cada tupla em `bins` tem formato `(bin_id, positives, negatives)`.
+    Permite avaliar milhoes de predicoes em O(num_bins) sem sortByKey distribuido.
+    """
+    ordered = sorted(bins, key=lambda item: item[0], reverse=True)
+    total_pos = sum(p for _, p, _ in ordered)
+    total_neg = sum(n for _, _, n in ordered)
+    if total_pos == 0 or total_neg == 0:
+        return 0.0, 0.0
+
+    cum_tp = 0
+    cum_fp = 0
+    prev_fpr = 0.0
+    prev_tpr = 0.0
+    prev_rec = 0.0
+    auc_roc = 0.0
+    auc_pr = 0.0
+
+    for _, pos, neg in ordered:
+        cum_tp += pos
+        cum_fp += neg
+        tpr = cum_tp / total_pos
+        fpr = cum_fp / total_neg
+        prec = cum_tp / (cum_tp + cum_fp) if (cum_tp + cum_fp) else 0.0
+
+        # Trapezio ROC
+        auc_roc += (fpr - prev_fpr) * (tpr + prev_tpr) / 2.0
+        # Integracao degrau PR (Average Precision)
+        auc_pr += (tpr - prev_rec) * prec
+
+        prev_fpr = fpr
+        prev_tpr = tpr
+        prev_rec = tpr
+
+    return round(auc_roc, 4), round(auc_pr, 4)

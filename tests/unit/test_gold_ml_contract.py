@@ -11,6 +11,7 @@ from src.spark.common.ml_contract import (
     NUMERIC_FEATURES,
     TEST_YEARS,
     TRAIN_YEARS,
+    compute_auc_from_histogram,
     compute_binary_metrics,
     validate_no_leakage,
     validate_target_column,
@@ -88,3 +89,28 @@ def test_build_gold_queries_gera_todas_as_tabelas_esperadas() -> None:
     for name, sql in queries.items():
         assert "FROM iceberg.enem_silver.participantes" in sql, f"Query {name} sem tabela Silver"
         assert "TP_PRESENCA_CN = 1" in sql or name == "desempenho_trajetoria_escolar"
+
+
+def test_regressao_ml_job_sem_cache_em_ram_para_evitar_oom_16m() -> None:
+    """Regressao: evita .cache() em 12,6M linhas de treino no executor de 1,5-2 GB (OOM 137)."""
+    from pathlib import Path
+
+    ml_src = Path("src/spark/jobs/silver_to_gold_ml.py").read_text(encoding="utf-8")
+    assert ".cache()" not in ml_src
+    assert "BinaryClassificationEvaluator" not in ml_src
+
+
+def test_compute_auc_from_histogram_perfeito_e_aleatorio() -> None:
+    # Separacao perfeita: todos positivos no bin 900, todos negativos no bin 100
+    auc_roc, auc_pr = compute_auc_from_histogram([(900, 50, 0), (100, 0, 50)])
+    assert auc_roc == 1.0
+    assert auc_pr == 1.0
+
+    # Separacao aleatoria (mesma proporcao em todos os bins) -> AUC-ROC = 0.5
+    auc_roc_rand, auc_pr_rand = compute_auc_from_histogram([(800, 25, 25), (200, 25, 25)])
+    assert auc_roc_rand == 0.5
+    assert auc_pr_rand == 0.5
+
+    # Caso vazio
+    assert compute_auc_from_histogram([]) == (0.0, 0.0)
+

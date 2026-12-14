@@ -7,7 +7,6 @@ from typing import Sequence
 
 from pyspark.ml import Pipeline
 from pyspark.ml.classification import LogisticRegression, RandomForestClassifier
-from pyspark.ml.evaluation import BinaryClassificationEvaluator
 from pyspark.ml.feature import OneHotEncoder, StringIndexer, VectorAssembler
 from pyspark.ml.functions import vector_to_array
 from pyspark.sql import DataFrame, SparkSession, functions as F
@@ -20,6 +19,7 @@ from src.spark.common.ml_contract import (
     TARGET_DEFAULT,
     TEST_YEARS,
     TRAIN_YEARS,
+    compute_auc_from_histogram,
     compute_binary_metrics,
     validate_no_leakage,
     validate_target_column,
@@ -56,24 +56,35 @@ def evaluate_predictions(
     train_rows: int,
     test_rows: int,
 ) -> dict[str, object]:
-    """Calcula AUC-ROC, AUC-PR, Accuracy, Precision, Recall e F1 no conjunto de teste."""
-    roc_eval = BinaryClassificationEvaluator(
-        labelCol="label", rawPredictionCol="rawPrediction", metricName="areaUnderROC"
+    """Calcula AUC-ROC, AUC-PR (via histograma em 1000 bins), Accuracy, Precision, Recall e F1."""
+    scored = predictions.select(
+        F.col("label"),
+        F.col("prediction"),
+        vector_to_array(F.col("probability"))[1].alias("prob_pos"),
     )
-    pr_eval = BinaryClassificationEvaluator(
-        labelCol="label", rawPredictionCol="rawPrediction", metricName="areaUnderPR"
+
+    # Histograma de 1000 bins evita sortByKey distribuido sobre milhoes de linhas (evita OOM 137)
+    hist_rows = (
+        scored.withColumn("prob_bin", F.floor(F.col("prob_pos") * F.lit(1000)).cast("int"))
+        .groupBy("prob_bin")
+        .agg(
+            F.sum(F.when(F.col("label") == 1.0, 1).otherwise(0)).alias("pos"),
+            F.sum(F.when(F.col("label") == 0.0, 1).otherwise(0)).alias("neg"),
+            F.sum(F.when((F.col("label") == 1.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("tp"),
+            F.sum(F.when((F.col("label") == 0.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("fp"),
+            F.sum(F.when((F.col("label") == 0.0) & (F.col("prediction") == 0.0), 1).otherwise(0)).alias("tn"),
+            F.sum(F.when((F.col("label") == 1.0) & (F.col("prediction") == 0.0), 1).otherwise(0)).alias("fn"),
+        )
+        .collect()
     )
-    auc_roc = float(roc_eval.evaluate(predictions))
-    auc_pr = float(pr_eval.evaluate(predictions))
 
-    counts = predictions.agg(
-        F.sum(F.when((F.col("label") == 1.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("tp"),
-        F.sum(F.when((F.col("label") == 0.0) & (F.col("prediction") == 1.0), 1).otherwise(0)).alias("fp"),
-        F.sum(F.when((F.col("label") == 0.0) & (F.col("prediction") == 0.0), 1).otherwise(0)).alias("tn"),
-        F.sum(F.when((F.col("label") == 1.0) & (F.col("prediction") == 0.0), 1).otherwise(0)).alias("fn"),
-    ).collect()[0]
+    bins = [(int(r["prob_bin"]), int(r["pos"]), int(r["neg"])) for r in hist_rows]
+    auc_roc, auc_pr = compute_auc_from_histogram(bins)
 
-    tp, fp, tn, fn = int(counts["tp"]), int(counts["fp"]), int(counts["tn"]), int(counts["fn"])
+    tp = sum(int(r["tp"]) for r in hist_rows)
+    fp = sum(int(r["fp"]) for r in hist_rows)
+    tn = sum(int(r["tn"]) for r in hist_rows)
+    fn = sum(int(r["fn"]) for r in hist_rows)
     binary_metrics = compute_binary_metrics(tp=tp, fp=fp, tn=tn, fn=fn)
     positive_rate = (tp + fn) / test_rows if test_rows else 0.0
 
@@ -136,6 +147,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=8,
         help="Profundidade maxima do Random Forest (padrao: 8).",
     )
+    parser.add_argument(
+        "--max-train-rows",
+        type=int,
+        default=1_500_000,
+        help="Limite maximo de linhas no treino para caber em VM local de 8 GB (0 = sem limite).",
+    )
     return parser.parse_args(argv)
 
 
@@ -154,15 +171,31 @@ def main(argv: Sequence[str] | None = None) -> None:
     raw_df = spark.table(silver_table)
     ml_df = prepare_ml_dataframe(raw_df, target_col=target_col)
 
-    train_df = ml_df.filter(F.col("NU_ANO").isin(*TRAIN_YEARS)).cache()
-    test_df = ml_df.filter(F.col("NU_ANO").isin(*TEST_YEARS)).cache()
+    train_df = ml_df.filter(F.col("NU_ANO").isin(*TRAIN_YEARS))
+    test_df = ml_df.filter(F.col("NU_ANO").isin(*TEST_YEARS))
 
-    train_rows = train_df.count()
+    total_train_pool = train_df.count()
+    if args.max_train_rows > 0 and total_train_pool > args.max_train_rows:
+        fraction = min(1.0, args.max_train_rows / float(total_train_pool))
+        print(
+            f"[Gold ML] Amostrando treino reprodutivel (seed=42, frac={fraction:.4f}) "
+            f"de {total_train_pool} -> ~{args.max_train_rows} linhas para estabilidade em VM 8 GB."
+        )
+        train_df = train_df.sample(withReplacement=False, fraction=fraction, seed=42)
+
+    train_stats = train_df.agg(
+        F.count("*").alias("total"),
+        F.sum(F.when(F.col("label") == 1.0, 1).otherwise(0)).alias("positives"),
+    ).collect()[0]
+    train_rows = int(train_stats["total"])
+    pos_train = int(train_stats["positives"])
     test_rows = test_df.count()
-    print(f"[Gold ML] Split temporal -> Treino (2020-2022): {train_rows} | Teste (2023): {test_rows}")
+    print(
+        f"[Gold ML] Split temporal -> Treino (2020-2022): {train_rows} "
+        f"(pool={total_train_pool}) | Teste (2023, 100%): {test_rows}"
+    )
 
     # Peso de classe para balancear recall/F1 sem distorcer probabilidade relativa
-    pos_train = train_df.filter(F.col("label") == 1.0).count()
     neg_train = train_rows - pos_train
     pos_weight = (neg_train / pos_train) if pos_train > 0 else 1.0
     train_weighted = train_df.withColumn(
@@ -170,12 +203,13 @@ def main(argv: Sequence[str] | None = None) -> None:
         F.when(F.col("label") == 1.0, F.lit(pos_weight)).otherwise(F.lit(1.0)),
     )
 
-    # Indexadores compartilhados
-    indexers = [
-        StringIndexer(inputCol=col, outputCol=f"{col}_IDX", handleInvalid="keep")
-        for col in CATEGORICAL_FEATURES
-    ]
+    # Indexador multi-coluna (1 unica varredura em vez de 13 scans separados)
     indexed_cols = [f"{col}_IDX" for col in CATEGORICAL_FEATURES]
+    multi_indexer = StringIndexer(
+        inputCols=list(CATEGORICAL_FEATURES),
+        outputCols=indexed_cols,
+        handleInvalid="keep",
+    )
 
     # 1) Baseline Linear: Regressao Logistica com OneHotEncoder
     ohe = OneHotEncoder(
@@ -192,10 +226,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         featuresCol="features",
         labelCol="label",
         weightCol="class_weight",
-        maxIter=30,
+        maxIter=15,
         regParam=0.05,
+        aggregationDepth=3,
     )
-    lr_pipeline = Pipeline(stages=[*indexers, ohe, lr_assembler, lr])
+    lr_pipeline = Pipeline(stages=[multi_indexer, ohe, lr_assembler, lr])
     print("[Gold ML] Treinando LOGISTIC_REGRESSION...")
     lr_model = lr_pipeline.fit(train_weighted)
     lr_preds = lr_model.transform(test_df)
@@ -210,6 +245,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         outputCol="features",
         handleInvalid="keep",
     )
+    subsampling = 0.5 if train_rows > 500_000 else 1.0
     rf = RandomForestClassifier(
         featuresCol="features",
         labelCol="label",
@@ -217,10 +253,14 @@ def main(argv: Sequence[str] | None = None) -> None:
         numTrees=args.num_trees,
         maxDepth=args.max_depth,
         maxBins=64,
+        subsamplingRate=subsampling,
         seed=42,
     )
-    rf_pipeline = Pipeline(stages=[*indexers, rf_assembler, rf])
-    print(f"[Gold ML] Treinando RANDOM_FOREST (trees={args.num_trees}, depth={args.max_depth})...")
+    rf_pipeline = Pipeline(stages=[multi_indexer, rf_assembler, rf])
+    print(
+        f"[Gold ML] Treinando RANDOM_FOREST (trees={args.num_trees}, "
+        f"depth={args.max_depth}, subsampling={subsampling})..."
+    )
     rf_model = rf_pipeline.fit(train_weighted)
     rf_preds = rf_model.transform(test_df)
     rf_metrics = evaluate_predictions(
@@ -294,8 +334,6 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     print(f"[Gold ML] Risco por UF salvo em {risco_uf_table} (melhor modelo: {best_name}).")
 
-    train_df.unpersist()
-    test_df.unpersist()
     spark.stop()
 
 
