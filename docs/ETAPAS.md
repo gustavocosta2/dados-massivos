@@ -23,12 +23,12 @@ Documento de acompanhamento das etapas do projeto **Lakehouse + Predição de Ab
 
 ---
 
-## Etapa 2 — Ingestão dos Dados Brutos (Camada Bronze)
-- [ ] Mapear os links/arquivos oficiais dos pacotes do INEP (2020, 2021, 2022 e 2023).
-- [ ] Implementar script Python de ingestão (download, descompactação e validação de integridade dos CSVs e dicionários).
-- [ ] Enviar os CSVs brutos (`MICRODADOS_ENEM_ano.csv`) para `s3a://bronze/enem/ano=<ANO>/` no MinIO.
-- [ ] Gerar uma amostra reduzida local (ex.: 100 mil linhas por ano) para agilizar desenvolvimento e testes antes da execução completa.
-- [ ] Adicionar testes unitários para a etapa de ingestão.
+## Etapa 2 — Ingestão dos Dados Brutos (Camada Bronze) *(Concluída)*
+- [x] Mapear os links/arquivos oficiais dos pacotes do INEP (2020, 2021, 2022 e 2023).
+- [x] Implementar script Python de ingestão (download, descompactação e validação de integridade dos CSVs e dicionários).
+- [x] Enviar os CSVs brutos (`MICRODADOS_ENEM_ano.csv`) para `s3a://bronze/enem_sample/ano=<ANO>/` (e suporte a `--mode full` em `s3a://bronze/enem/ano=<ANO>/`) no MinIO.
+- [x] Gerar uma amostra reduzida local (50 mil linhas por ano) para agilizar desenvolvimento e testes antes da execução completa.
+- [x] Adicionar testes unitários e de regressão para a etapa de ingestão.
 
 ---
 
