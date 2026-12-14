@@ -231,6 +231,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     metrics_table = f"{args.gold_namespace}.ml_metricas{suffix}"
     metrics_df = spark.createDataFrame([lr_metrics, rf_metrics])
     metrics_df.writeTo(metrics_table).using("iceberg").createOrReplace()
+    spark.table(metrics_table).coalesce(1).write.mode("overwrite").parquet(
+        f"s3a://gold/dashboard/{args.mode}/ml_metricas"
+    )
     print(f"[Gold ML] Metricas salvas em {metrics_table}:")
     spark.table(metrics_table).select(
         "MODELO", "AUC_ROC", "AUC_PR", "ACCURACY", "PRECISION", "RECALL", "F1_SCORE"
@@ -259,6 +262,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     fi_table = f"{args.gold_namespace}.ml_feature_importance{suffix}"
     fi_df = spark.createDataFrame(fi_rows)
     fi_df.writeTo(fi_table).using("iceberg").createOrReplace()
+    spark.table(fi_table).coalesce(1).write.mode("overwrite").parquet(
+        f"s3a://gold/dashboard/{args.mode}/ml_feature_importance"
+    )
     print(f"[Gold ML] Top 10 fatores de risco em {fi_table}:")
     spark.table(fi_table).select("RANKING", "FEATURE", "DESCRICAO_FEATURE", "IMPORTANCIA_PCT").orderBy(
         "RANKING"
@@ -283,6 +289,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         .orderBy(F.desc("TAXA_REAL_AUSENCIA_PCT"))
     )
     risco_uf_df.writeTo(risco_uf_table).using("iceberg").createOrReplace()
+    spark.table(risco_uf_table).coalesce(1).write.mode("overwrite").parquet(
+        f"s3a://gold/dashboard/{args.mode}/ml_risco_por_uf"
+    )
     print(f"[Gold ML] Risco por UF salvo em {risco_uf_table} (melhor modelo: {best_name}).")
 
     train_df.unpersist()

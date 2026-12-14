@@ -9,4 +9,7 @@ ADD --chmod=0644 https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.3
 
 RUN pip3 install --no-cache-dir "numpy<1.25" "pandas<2.1"
 
+COPY --chmod=0755 start-master.sh /opt/spark/work-dir/start-master.sh
+COPY --chmod=0644 spark_job_runner.py /opt/spark/work-dir/spark_job_runner.py
+
 USER spark

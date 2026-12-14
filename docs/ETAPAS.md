@@ -60,9 +60,9 @@ Documento de acompanhamento das etapas do projeto **Lakehouse + Predição de Ab
 ---
 
 ## Etapa 5 — Orquestração (Airflow) e Dashboard (Streamlit)
-- [ ] Implementar a DAG ponta a ponta no `enem-airflow` (`Ingestão -> Bronze -> Silver -> Gold SQL & MLlib`) com *retries*, dependências e logs.
-- [ ] Executar o pipeline completo nos dados reais (~6,88 GB / 16,58M registros).
-- [ ] Construir painel interativo em **Streamlit** lendo a camada Gold para exibir evolução 2020–2023, desigualdades e fatores de risco de abstenção.
+- [x] Implementar a DAG ponta a ponta no `enem-airflow` (`airflow/dags/enem_lakehouse_dag.py`: `ingestao_bronze -> spark_bronze_to_silver -> [spark_gold_analytics, spark_gold_ml]`) com *retries*, dependências, parâmetros (`sample`/`full`) e logs.
+- [x] Construir painel interativo em **Streamlit** (`enem-streamlit`, porta `8501`) lendo a camada Gold para exibir evolução 2020–2023, desigualdades, recorte por UF e fatores de risco do modelo MLlib.
+- [ ] Executar o pipeline completo (`--mode full`) nos dados reais (~6,88 GB / 16,58M registros).
 
 ---
 
