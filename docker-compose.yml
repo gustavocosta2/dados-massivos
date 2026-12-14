@@ -107,7 +107,7 @@ services:
     environment:
       SPARK_NO_DAEMONIZE: "true"
       SPARK_WORKER_CORES: 4
-      SPARK_WORKER_MEMORY: 4g
+      SPARK_WORKER_MEMORY: 9g
       SPARK_WORKER_WEBUI_PORT: 8081
     ports:
       - "${SPARK_WORKER_UI_PORT:-8081}:8081"

@@ -150,8 +150,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--max-train-rows",
         type=int,
-        default=1_500_000,
-        help="Limite maximo de linhas no treino para caber em VM local de 8 GB (0 = sem limite).",
+        default=0,
+        help="Limite opcional de linhas no treino para ambientes com pouca RAM (0 = 100%% da base).",
     )
     return parser.parse_args(argv)
 
@@ -245,7 +245,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         outputCol="features",
         handleInvalid="keep",
     )
-    subsampling = 0.5 if train_rows > 500_000 else 1.0
+    subsampling = 0.3 if train_rows > 5_000_000 else (0.5 if train_rows > 500_000 else 1.0)
     rf = RandomForestClassifier(
         featuresCol="features",
         labelCol="label",
