@@ -165,5 +165,6 @@ services:
       - "${STREAMLIT_PORT:-8501}:8501"
     volumes:
       - ./src:/opt/enem/src
+      - ./.streamlit:/opt/enem/.streamlit:ro
     networks:
       - enem-lakehouse-net
