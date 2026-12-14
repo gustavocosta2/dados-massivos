@@ -32,14 +32,14 @@ Documento de acompanhamento das etapas do projeto **Lakehouse + Predição de Ab
 
 ---
 
-## Etapa 3 — Limpeza, Harmonização e Catálogo Iceberg (Camada Silver)
-- [ ] Comparar os dicionários de 2020 a 2023 para mapear mudanças de categorias (ex.: faixas de renda `Q006` e `TP_ANO_CONCLUIU`).
-- [ ] Implementar job PySpark (`bronze -> silver`) para:
-  - [ ] Tratar *encoding* (`latin1`), separador (`;`) e tipagem das 76 colunas.
-  - [ ] Harmonizar as variáveis que mudam entre edições.
-  - [ ] Criar flags derivadas de abstenção (ex.: `IN_AUSENTE_TOTAL`, `IN_AUSENTE_PARCIAL`).
-- [ ] Gravar os dados limpos como tabela **Apache Iceberg** particionada por `NU_ANO` (`iceberg.enem_silver.participantes`).
-- [ ] Adicionar testes de qualidade de dados e regressão para a harmonização.
+## Etapa 3 — Limpeza, Harmonização e Catálogo Iceberg (Camada Silver) *(Concluída)*
+- [x] Comparar os dicionários de 2020 a 2023 para mapear mudanças de categorias (`Q006` em salários mínimos, `TP_ANO_CONCLUIU` por edição, código `6` em `TP_COR_RACA` de 2023 e `TP_ESCOLA`).
+- [x] Implementar job PySpark (`bronze -> silver`) para:
+  - [x] Tratar *encoding* (`latin1`), separador (`;`), tipagem das colunas e descarte das strings longas de gabarito/respostas (`TX_RESPOSTAS_*`, `TX_GABARITO_*`).
+  - [x] Harmonizar as variáveis que mudam entre edições com expressões nativas do Spark (sem UDF Python).
+  - [x] Criar flags derivadas de abstenção (`IN_PRESENTE_DIA1`, `IN_PRESENTE_DIA2`, `IN_PRESENTE_TODOS`, `IN_AUSENTE_TOTAL`, `IN_AUSENTE_PARCIAL`, `IN_AUSENTE_QUALQUER`) e médias.
+- [x] Gravar os dados limpos como tabela **Apache Iceberg** particionada por `NU_ANO` (`iceberg.enem_silver.participantes_sample` / `participantes`).
+- [x] Adicionar testes unitários e de regressão para a harmonização e flags de abstenção.
 
 ---
 
