@@ -2,6 +2,25 @@
 
 from __future__ import annotations
 
+import unicodedata
+
+# Caracteres acentuados em maiusculo e seus equivalentes ASCII para F.translate no Spark
+ACCENTED_UPPER = "ÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑÝ"
+PLAIN_UPPER = "AAAAAEEEEIIIIOOOOOUUUUCNY"
+
+
+def normalize_text(value: str | None) -> str | None:
+    """Normaliza texto para MAIUSCULO sem acentos e sem espacos extras."""
+    if value is None:
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    decomposed = unicodedata.normalize("NFKD", stripped)
+    without_accents = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return without_accents.upper()
+
+
 # Salario minimo vigente de referencia usado pelo INEP na escala Q006 de cada edicao
 SALARIO_MINIMO_POR_ANO: dict[int, float] = {
     2020: 1045.0,
@@ -11,8 +30,6 @@ SALARIO_MINIMO_POR_ANO: dict[int, float] = {
 }
 
 # Mapeamento ordinal (0..16) e ponto medio em multiplos de salario minimo (SM) para Q006.
-# Embora os valores nominais em R$ mudem por ano, as 17 letras (A..Q) mantem exatamente
-# os mesmos intervalos relativos em salarios minimos entre 2020 e 2023.
 Q006_ORDINAL: dict[str, int] = {
     "A": 0,
     "B": 1,
@@ -54,76 +71,75 @@ Q006_PONTO_MEDIO_SM: dict[str, float] = {
 }
 
 Q006_FAIXA_SM: dict[str, str] = {
-    "A": "Sem renda",
-    "B": "Ate 1 SM",
-    "C": "1 a 2 SM",
-    "D": "1 a 2 SM",
-    "E": "2 a 5 SM",
-    "F": "2 a 5 SM",
-    "G": "2 a 5 SM",
-    "H": "2 a 5 SM",
-    "I": "5 a 10 SM",
-    "J": "5 a 10 SM",
-    "K": "5 a 10 SM",
-    "L": "5 a 10 SM",
-    "M": "5 a 10 SM",
-    "N": "Acima de 10 SM",
-    "O": "Acima de 10 SM",
-    "P": "Acima de 10 SM",
-    "Q": "Acima de 10 SM",
+    "A": "SEM RENDA",
+    "B": "ATE 1 SM",
+    "C": "1 A 2 SM",
+    "D": "1 A 2 SM",
+    "E": "2 A 5 SM",
+    "F": "2 A 5 SM",
+    "G": "2 A 5 SM",
+    "H": "2 A 5 SM",
+    "I": "5 A 10 SM",
+    "J": "5 A 10 SM",
+    "K": "5 A 10 SM",
+    "L": "5 A 10 SM",
+    "M": "5 A 10 SM",
+    "N": "ACIMA DE 10 SM",
+    "O": "ACIMA DE 10 SM",
+    "P": "ACIMA DE 10 SM",
+    "Q": "ACIMA DE 10 SM",
 }
 
 # TP_COR_RACA: 2023 adicionou o codigo 6 ("Nao dispoe da informacao"),
-# harmonizado com o codigo 0 ("Nao declarado") para comparabilidade entre 2020-2023.
+# harmonizado com o codigo 0 ("NAO DECLARADO") para comparabilidade entre 2020-2023.
 COR_RACA_MAP: dict[int, str] = {
-    0: "Nao declarado",
-    1: "Branca",
-    2: "Preta",
-    3: "Parda",
-    4: "Amarela",
-    5: "Indigena",
-    6: "Nao declarado",
+    0: "NAO DECLARADO",
+    1: "BRANCA",
+    2: "PRETA",
+    3: "PARDA",
+    4: "AMARELA",
+    5: "INDIGENA",
+    6: "NAO DECLARADO",
 }
 
-# TP_ESCOLA: 2020 possuia o codigo 4 ("Exterior"), removido em 2021-2023.
+# TP_ESCOLA: 2020 possuia o codigo 4 ("EXTERIOR"), removido em 2021-2023.
 TIPO_ESCOLA_MAP: dict[int, str] = {
-    1: "Nao respondeu",
-    2: "Publica",
-    3: "Privada",
-    4: "Exterior",
+    1: "NAO RESPONDEU",
+    2: "PUBLICA",
+    3: "PRIVADA",
+    4: "EXTERIOR",
 }
 
 DEPENDENCIA_ADM_MAP: dict[int, str] = {
-    1: "Federal",
-    2: "Estadual",
-    3: "Municipal",
-    4: "Privada",
+    1: "FEDERAL",
+    2: "ESTADUAL",
+    3: "MUNICIPAL",
+    4: "PRIVADA",
 }
 
 SITUACAO_CONCLUSAO_MAP: dict[int, str] = {
-    1: "Ja concluiu",
-    2: "Concluinte no ano",
-    3: "Cursando (pos-ano)",
-    4: "Nao concluiu e nao cursa",
+    1: "JA CONCLUIU",
+    2: "CONCLUINTE NO ANO",
+    3: "CURSANDO (POS-ANO)",
+    4: "NAO CONCLUIU E NAO CURSA",
 }
 
 SEXO_MAP: dict[str, str] = {
-    "F": "Feminino",
-    "M": "Masculino",
+    "F": "FEMININO",
+    "M": "MASCULINO",
 }
 
 # Regioes geograficas por UF
 UF_REGIAO_MAP: dict[str, str] = {
-    "AC": "Norte", "AP": "Norte", "AM": "Norte", "PA": "Norte", "RO": "Norte", "RR": "Norte", "TO": "Norte",
-    "AL": "Nordeste", "BA": "Nordeste", "CE": "Nordeste", "MA": "Nordeste", "PB": "Nordeste",
-    "PE": "Nordeste", "PI": "Nordeste", "RN": "Nordeste", "SE": "Nordeste",
-    "DF": "Centro-Oeste", "GO": "Centro-Oeste", "MT": "Centro-Oeste", "MS": "Centro-Oeste",
-    "ES": "Sudeste", "MG": "Sudeste", "RJ": "Sudeste", "SP": "Sudeste",
-    "PR": "Sul", "RS": "Sul", "SC": "Sul",
+    "AC": "NORTE", "AP": "NORTE", "AM": "NORTE", "PA": "NORTE", "RO": "NORTE", "RR": "NORTE", "TO": "NORTE",
+    "AL": "NORDESTE", "BA": "NORDESTE", "CE": "NORDESTE", "MA": "NORDESTE", "PB": "NORDESTE",
+    "PE": "NORDESTE", "PI": "NORDESTE", "RN": "NORDESTE", "SE": "NORDESTE",
+    "DF": "CENTRO-OESTE", "GO": "CENTRO-OESTE", "MT": "CENTRO-OESTE", "MS": "CENTRO-OESTE",
+    "ES": "SUDESTE", "MG": "SUDESTE", "RJ": "SUDESTE", "SP": "SUDESTE",
+    "PR": "SUL", "RS": "SUL", "SC": "SUL",
 }
 
 # Colunas de texto longo (gabaritos e respostas item-a-item) descartadas na Silver
-# para reduzir drasticamente o volume em disco e memoria sem perda para o escopo analitico/ML.
 DROPPED_RAW_COLUMNS: tuple[str, ...] = (
     "TX_RESPOSTAS_CN",
     "TX_RESPOSTAS_CH",
@@ -170,50 +186,40 @@ LEAKAGE_COLUMNS: frozenset[str] = frozenset(
 
 
 def max_ano_concluiu_code(year: int) -> int:
-    """Retorna o codigo de 'Antes de 2007' em TP_ANO_CONCLUIU para a edicao.
-
-    2020 -> 14, 2021 -> 15, 2022 -> 16, 2023 -> 17.
-    """
+    """Retorna o codigo de 'ANTES DE 2007' em TP_ANO_CONCLUIU para a edicao."""
     if year not in SALARIO_MINIMO_POR_ANO:
         raise ValueError(f"Ano nao suportado: {year}")
     return year - 2006
 
 
 def harmonize_ano_concluiu(year: int, code: int | None) -> tuple[int | None, str]:
-    """Recodifica TP_ANO_CONCLUIU para (ano_calendario, faixa_tempo_conclusao).
-
-    - code == 0 ou None -> (None, 'Nao informado')
-    - 1 <= code < (year - 2006) -> (year - code, faixa em anos desde conclusao)
-    - code == (year - 2006) -> (2006, 'Antes de 2007')
-    """
+    """Recodifica TP_ANO_CONCLUIU para (ano_calendario, faixa_tempo_conclusao)."""
     if code is None or code <= 0:
-        return None, "Nao informado"
+        return None, "NAO INFORMADO"
 
     sentinel = max_ano_concluiu_code(year)
     if code >= sentinel:
-        return 2006, "Antes de 2007"
+        return 2006, "ANTES DE 2007"
 
     ano_calendario = year - code
     if code == 1:
-        faixa = "1 ano"
+        faixa = "1 ANO"
     elif code <= 3:
-        faixa = "2 a 3 anos"
+        faixa = "2 A 3 ANOS"
     elif code <= 5:
-        faixa = "4 a 5 anos"
+        faixa = "4 A 5 ANOS"
     elif code <= 10:
-        faixa = "6 a 10 anos"
+        faixa = "6 A 10 ANOS"
     else:
-        faixa = "Mais de 10 anos"
+        faixa = "MAIS DE 10 ANOS"
     return ano_calendario, faixa
 
 
 def harmonize_q006(code: str | None) -> tuple[int | None, str, float | None]:
     """Recodifica Q006 para (ordinal_0_16, faixa_sm, ponto_medio_sm)."""
-    if not code:
-        return None, "Nao informado", None
-    cleaned = code.strip().upper()
-    if cleaned not in Q006_ORDINAL:
-        return None, "Nao informado", None
+    cleaned = normalize_text(code)
+    if not cleaned or cleaned not in Q006_ORDINAL:
+        return None, "NAO INFORMADO", None
     return Q006_ORDINAL[cleaned], Q006_FAIXA_SM[cleaned], Q006_PONTO_MEDIO_SM[cleaned]
 
 

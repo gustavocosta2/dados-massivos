@@ -9,9 +9,11 @@ from pyspark.sql import Column, DataFrame, SparkSession, functions as F
 from pyspark.sql.types import DoubleType, IntegerType, LongType
 
 from src.spark.common.harmonization import (
+    ACCENTED_UPPER,
     COR_RACA_MAP,
     DEPENDENCIA_ADM_MAP,
     DROPPED_RAW_COLUMNS,
+    PLAIN_UPPER,
     Q006_FAIXA_SM,
     Q006_ORDINAL,
     Q006_PONTO_MEDIO_SM,
@@ -83,6 +85,14 @@ def _map_column(col: Column, mapping: Mapping[object, object], default: object =
     return mapped
 
 
+def _normalize_text_col(col: Column) -> Column:
+    """Normaliza coluna textual para MAIUSCULO sem acentos usando funcoes nativas Spark."""
+    trimmed = F.trim(col)
+    return F.when(trimmed == "", F.lit(None)).otherwise(
+        F.translate(F.upper(trimmed), ACCENTED_UPPER, PLAIN_UPPER)
+    )
+
+
 def transform_bronze_to_silver(df: DataFrame) -> DataFrame:
     """Aplica limpeza, tipagem, harmonizacao entre edicoes e flags de abstencao."""
     # Remove colunas de gabarito/respostas item-a-item para otimizar armazenamento/memoria
@@ -101,17 +111,20 @@ def transform_bronze_to_silver(df: DataFrame) -> DataFrame:
         if col_name in clean.columns:
             clean = clean.withColumn(col_name, F.col(col_name).cast(DoubleType()))
 
-    # Limpa espacos em strings do questionario e perfil
-    for col_name in ("TP_SEXO", "SG_UF_PROVA", "SG_UF_ESC", *QUESTIONNAIRE_STR_COLUMNS):
+    # Normaliza TODAS as colunas textuais para MAIUSCULO sem acentos
+    text_columns = (
+        "TP_SEXO",
+        "SG_UF_PROVA",
+        "SG_UF_ESC",
+        "NO_MUNICIPIO_PROVA",
+        "NO_MUNICIPIO_ESC",
+        *QUESTIONNAIRE_STR_COLUMNS,
+    )
+    for col_name in text_columns:
         if col_name in clean.columns:
-            clean = clean.withColumn(
-                col_name,
-                F.when(F.trim(F.col(col_name)) == "", F.lit(None)).otherwise(
-                    F.upper(F.trim(F.col(col_name)))
-                ),
-            )
+            clean = clean.withColumn(col_name, _normalize_text_col(F.col(col_name)))
 
-    # Harmonizacao de TP_ANO_CONCLUIU (codigo maximo 'Antes de 2007' = NU_ANO - 2006)
+    # Harmonizacao de TP_ANO_CONCLUIU (codigo maximo 'ANTES DE 2007' = NU_ANO - 2006)
     sentinel_code = F.col("NU_ANO") - F.lit(2006)
     ano_concluiu = F.col("TP_ANO_CONCLUIU")
 
@@ -122,13 +135,13 @@ def transform_bronze_to_silver(df: DataFrame) -> DataFrame:
     )
 
     ds_tempo_conclusao = (
-        F.when(ano_concluiu.isNull() | (ano_concluiu <= 0), F.lit("Nao informado"))
-        .when(ano_concluiu >= sentinel_code, F.lit("Antes de 2007"))
-        .when(ano_concluiu == 1, F.lit("1 ano"))
-        .when(ano_concluiu <= 3, F.lit("2 a 3 anos"))
-        .when(ano_concluiu <= 5, F.lit("4 a 5 anos"))
-        .when(ano_concluiu <= 10, F.lit("6 a 10 anos"))
-        .otherwise(F.lit("Mais de 10 anos"))
+        F.when(ano_concluiu.isNull() | (ano_concluiu <= 0), F.lit("NAO INFORMADO"))
+        .when(ano_concluiu >= sentinel_code, F.lit("ANTES DE 2007"))
+        .when(ano_concluiu == 1, F.lit("1 ANO"))
+        .when(ano_concluiu <= 3, F.lit("2 A 3 ANOS"))
+        .when(ano_concluiu <= 5, F.lit("4 A 5 ANOS"))
+        .when(ano_concluiu <= 10, F.lit("6 A 10 ANOS"))
+        .otherwise(F.lit("MAIS DE 10 ANOS"))
     )
 
     # Flags de presenca e abstencao (Dia 1 = CH + LC; Dia 2 = CN + MT)
@@ -183,29 +196,29 @@ def transform_bronze_to_silver(df: DataFrame) -> DataFrame:
     return (
         clean.withColumn(
             "DS_PERIODO_PANDEMIA",
-            F.when(F.col("NU_ANO").isin(2020, 2021), F.lit("Ruptura (2020-2021)")).otherwise(
-                F.lit("Retomada (2022-2023)")
+            F.when(F.col("NU_ANO").isin(2020, 2021), F.lit("RUPTURA (2020-2021)")).otherwise(
+                F.lit("RETOMADA (2022-2023)")
             ),
         )
-        .withColumn("DS_SEXO", _map_column(F.col("TP_SEXO"), SEXO_MAP, default="Nao informado"))
+        .withColumn("DS_SEXO", _map_column(F.col("TP_SEXO"), SEXO_MAP, default="NAO INFORMADO"))
         .withColumn(
-            "DS_COR_RACA", _map_column(F.col("TP_COR_RACA"), COR_RACA_MAP, default="Nao declarado")
+            "DS_COR_RACA", _map_column(F.col("TP_COR_RACA"), COR_RACA_MAP, default="NAO DECLARADO")
         )
         .withColumn(
             "DS_TIPO_ESCOLA",
-            _map_column(F.col("TP_ESCOLA"), TIPO_ESCOLA_MAP, default="Nao respondeu"),
+            _map_column(F.col("TP_ESCOLA"), TIPO_ESCOLA_MAP, default="NAO RESPONDEU"),
         )
         .withColumn(
             "DS_DEPENDENCIA_ADM_ESC",
-            _map_column(F.col("TP_DEPENDENCIA_ADM_ESC"), DEPENDENCIA_ADM_MAP, default="Nao informado"),
+            _map_column(F.col("TP_DEPENDENCIA_ADM_ESC"), DEPENDENCIA_ADM_MAP, default="NAO INFORMADO"),
         )
         .withColumn(
             "DS_ST_CONCLUSAO",
-            _map_column(F.col("TP_ST_CONCLUSAO"), SITUACAO_CONCLUSAO_MAP, default="Nao informado"),
+            _map_column(F.col("TP_ST_CONCLUSAO"), SITUACAO_CONCLUSAO_MAP, default="NAO INFORMADO"),
         )
         .withColumn(
             "DS_REGIAO_PROVA",
-            _map_column(F.col("SG_UF_PROVA"), UF_REGIAO_MAP, default="Nao informado"),
+            _map_column(F.col("SG_UF_PROVA"), UF_REGIAO_MAP, default="NAO INFORMADO"),
         )
         .withColumn("NU_ANO_CONCLUSAO", nu_ano_conclusao)
         .withColumn("DS_TEMPO_CONCLUSAO", ds_tempo_conclusao)
@@ -215,7 +228,7 @@ def transform_bronze_to_silver(df: DataFrame) -> DataFrame:
         .withColumn("NR_FAIXA_RENDA_ORD", _map_column(F.col("Q006"), Q006_ORDINAL))
         .withColumn(
             "DS_FAIXA_RENDA_SM",
-            _map_column(F.col("Q006"), Q006_FAIXA_SM, default="Nao informado"),
+            _map_column(F.col("Q006"), Q006_FAIXA_SM, default="NAO INFORMADO"),
         )
         .withColumn("VL_RENDA_ESTIMADA_SM", _map_column(F.col("Q006"), Q006_PONTO_MEDIO_SM))
         .withColumn("IN_PRESENTE_DIA1", in_presente_dia1)
