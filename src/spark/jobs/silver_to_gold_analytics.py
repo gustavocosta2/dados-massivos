@@ -157,8 +157,11 @@ def main(argv: Sequence[str] | None = None) -> None:
         print(f"[Gold Analytics] Gerando {target_table} a partir de {silver_table}")
         df = spark.sql(sql_query)
         df.writeTo(target_table).using("iceberg").createOrReplace()
-        row_count = spark.table(target_table).count()
-        print(f"[Gold Analytics] {target_table}: {row_count} linhas gravadas.")
+        saved_df = spark.table(target_table)
+        row_count = saved_df.count()
+        export_path = f"s3a://gold/dashboard/{args.mode}/{base_name}"
+        saved_df.coalesce(1).write.mode("overwrite").parquet(export_path)
+        print(f"[Gold Analytics] {target_table}: {row_count} linhas gravadas (+ export {export_path}).")
 
     print("[Gold Analytics] Preview resumo_anual:")
     spark.table(f"{args.gold_namespace}.resumo_anual{suffix}").show(truncate=False)
